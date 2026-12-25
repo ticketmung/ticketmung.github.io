@@ -18,6 +18,7 @@ h1{font-size:24px;margin:6px 0 4px}
 .flabel{width:52px;font-weight:700;font-size:14px;flex:none}
 .chip{border:1px solid #d5dde8;background:#fff;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
 .chip.on{background:#4a90d9;border-color:#4a90d9;color:#fff;font-weight:700}
+.chip.hl{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8;font-weight:600}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 @media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:8px}}
 .card{background:#fff;border:1px solid #e2e8f2;border-radius:16px;overflow:hidden}
@@ -144,10 +145,18 @@ function renderFilters(){
     row.innerHTML='<span class="flabel">'+label+'</span>';
     for(const v of vals){
       const b=document.createElement("button");
-      b.className="chip"+(sel[key]===v?" on":"");b.textContent=v;
+      let cls="chip";
+      if(sel[key]===v)cls+=" on";
+      else if(v!=="전체"&&key==="country"&&sel.region!=="전체"&&DEALS.some(d=>d.region===sel.region&&d.country===v))cls+=" hl";
+      else if(v!=="전체"&&key==="city"&&(sel.country!=="전체"||sel.region!=="전체")&&pool.some(d=>d.city===v))cls+=" hl";
+      b.className=cls;b.textContent=v;
       b.onclick=()=>{
         sel[key]=v;
-        if(key==="region"){sel.country="전체";sel.city="전체"}
+        if(key==="region"){
+          sel.city="전체";
+          const cs=[...new Set(DEALS.filter(d=>d.region===v).map(d=>d.country))];
+          sel.country=(v!=="전체"&&cs.length===1)?cs[0]:"전체";
+        }
         if(key==="country"){sel.city="전체"}
         renderFilters();renderCards();
       };
