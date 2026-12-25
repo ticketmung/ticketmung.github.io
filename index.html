@@ -133,14 +133,24 @@ const md=s=>{const d=new Date(s+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDa
 const today=new Date();today.setHours(0,0,0,0);
 function renderFilters(){
   const box=document.getElementById("filters");box.innerHTML="";
+  const parent={country:"region",city:"country"};
   for(const [key,label] of FIELDS){
-    const vals=["전체",...new Set(DEALS.map(d=>d[key]))];
+    let pool=DEALS;
+    if(parent[key]&&sel[parent[key]]!=="전체")pool=DEALS.filter(d=>d[parent[key]]===sel[parent[key]]);
+    if(key==="city"&&sel.region!=="전체")pool=pool.filter(d=>d.region===sel.region);
+    const vals=["전체",...new Set(pool.map(d=>d[key]))];
+    if(!vals.includes(sel[key]))sel[key]="전체";
     const row=document.createElement("div");row.className="frow";
     row.innerHTML='<span class="flabel">'+label+'</span>';
     for(const v of vals){
       const b=document.createElement("button");
       b.className="chip"+(sel[key]===v?" on":"");b.textContent=v;
-      b.onclick=()=>{sel[key]=v;renderFilters();renderCards()};
+      b.onclick=()=>{
+        sel[key]=v;
+        if(key==="region"){sel.country="전체";sel.city="전체"}
+        if(key==="country"){sel.city="전체"}
+        renderFilters();renderCards();
+      };
       row.appendChild(b);
     }
     box.appendChild(row);
