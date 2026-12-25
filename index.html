@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>표줍는 하미 · 특가 항공권</title>
+<meta name="description" content="하미가 특가 항공권 냄새 맡고 물어와요 멍! 매일 땡처리·얼리버드 비행기표 공유">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:#f6f8fb;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:20px 14px 40px}
+header{text-align:center;padding:18px 0 8px}
+.dog{font-size:52px}
+h1{font-size:24px;margin:6px 0 4px}
+.sub{color:#5b6b7f;font-size:14px;line-height:1.5}
+.filters{margin:18px 0 6px;display:grid;gap:10px}
+.frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flabel{width:52px;font-weight:700;font-size:14px;flex:none}
+.chip{border:1px solid #d5dde8;background:#fff;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
+.chip.on{background:#4a90d9;border-color:#4a90d9;color:#fff;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:8px}}
+.card{background:#fff;border:1px solid #e2e8f2;border-radius:16px;overflow:hidden}
+.card.ended{opacity:.55}
+.thumb{height:110px;display:flex;align-items:center;justify-content:center;font-size:44px}
+.body{padding:12px;text-align:center}
+.route{font-weight:700;font-size:15px}
+.dates{color:#5b6b7f;font-size:12px;margin:4px 0}
+.pct{color:#e5484d;font-weight:700;font-size:15px}
+.price{font-weight:800;font-size:17px;margin-top:2px}
+.checked{color:#8a97a8;font-size:11px;margin-top:3px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.btns a{border:1px solid #d5dde8;border-radius:10px;padding:8px 4px;font-size:13px;color:#1c2430;text-decoration:none;background:#fbfcfe}
+.btns a:active{background:#eef4fb}
+.badge{display:inline-block;font-size:11px;border:1px solid #c3cedd;border-radius:6px;padding:1px 6px;vertical-align:middle}
+.empty{text-align:center;color:#5b6b7f;padding:40px 0;display:none}
+footer{margin-top:28px;text-align:center;color:#8a97a8;font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="dog">🐶</div>
+<h1>표줍는 하미</h1>
+<div class="sub">특가 항공권 냄새 맡고 물어와요 멍!<br>매일 땡처리·얼리버드 비행기표 공유 ✈️</div>
+</header>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty">아직 이 조건의 특가가 없어요 멍 🐾</div>
+<footer>
+이 콘텐츠엔 캐치프로그 클럽 제휴 링크가 있어요. 링크로 예약하면 크리에이터가 수수료를 받아요.<br>
+가격은 카드에 적힌 조회일 기준 1인 가격이에요. 예약 화면에서는 달라질 수 있으니 최종 가격을 확인해 주세요.
+</footer>
+</div>
+<script>
+// 새 특가는 이 배열 맨 위에 카드 하나를 추가하면 됩니다.
+const DEALS = [
+  {
+    region:"일본", country:"일본", city:"오키나와", from:"인천 ICN", to:"오키나와",
+    emoji:"🌴", bg:"linear-gradient(135deg,#8fd8c7,#e6f7ef)",
+    depart:"2027-01-02", ret:"2027-01-06", nights:4,
+    price:350600, belowPct:15.2, checked:"2026-12-25",
+    links:{flight:"https://go.catchfrog.club/QqMuCIv",hotel:"https://go.catchfrog.club/qmPCjsX",tour:"https://go.catchfrog.club/CUfWDv4",esim:"https://go.catchfrog.club/MgGt7cs"}
+  },
+  {
+    region:"일본", country:"일본", city:"삿포로", from:"인천 ICN", to:"삿포로",
+    emoji:"❄️", bg:"linear-gradient(135deg,#7db8e8,#dbeffb)",
+    depart:"2027-01-02", ret:"2027-01-06", nights:4,
+    price:378700, belowPct:16.7, checked:"2026-12-25",
+    links:{flight:"https://go.catchfrog.club/oW5JGli",hotel:"https://go.catchfrog.club/7p9wuQd",tour:"https://go.catchfrog.club/ZMv1PLZ",esim:"https://go.catchfrog.club/MgGt7cs"}
+  }
+];
+const FIELDS=[["region","지역"],["country","국가"],["city","도시"],["from","출발지"]];
+const sel={region:"전체",country:"전체",city:"전체",from:"전체"};
+const fmt=n=>n.toLocaleString("ko-KR")+"원";
+const md=s=>{const d=new Date(s+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()};
+const today=new Date();today.setHours(0,0,0,0);
+function renderFilters(){
+  const box=document.getElementById("filters");box.innerHTML="";
+  for(const [key,label] of FIELDS){
+    const vals=["전체",...new Set(DEALS.map(d=>d[key]))];
+    const row=document.createElement("div");row.className="frow";
+    row.innerHTML='<span class="flabel">'+label+'</span>';
+    for(const v of vals){
+      const b=document.createElement("button");
+      b.className="chip"+(sel[key]===v?" on":"");b.textContent=v;
+      b.onclick=()=>{sel[key]=v;renderFilters();renderCards()};
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+}
+function renderCards(){
+  const grid=document.getElementById("grid");grid.innerHTML="";
+  const list=DEALS.filter(d=>FIELDS.every(([k])=>sel[k]==="전체"||d[k]===sel[k]));
+  document.getElementById("empty").style.display=list.length?"none":"block";
+  for(const d of list){
+    const ended=new Date(d.ret+"T00:00:00")<today;
+    const el=document.createElement("div");el.className="card"+(ended?" ended":"");
+    el.innerHTML=
+      '<div class="thumb" style="background:'+d.bg+'">'+d.emoji+'</div>'+
+      '<div class="body">'+
+      '<div class="route">'+d.from.split(" ")[0]+" → "+d.to+" 왕복"+(ended?' <span class="badge">종료</span>':"")+'</div>'+
+      '<div class="dates">'+md(d.depart)+"~"+md(d.ret)+" · "+d.nights+"박</div>"+
+      '<div class="pct">평균보다 '+d.belowPct+"% 싸요</div>"+
+      '<div class="price">'+fmt(d.price)+"</div>"+
+      '<div class="checked">'+d.checked+" 조회 · 1인 가격</div>"+
+      '<div class="btns">'+
+      '<a href="'+d.links.flight+'" target="_blank" rel="noopener">✈️ 항공권</a>'+
+      '<a href="'+d.links.hotel+'" target="_blank" rel="noopener">🏨 숙소</a>'+
+      '<a href="'+d.links.tour+'" target="_blank" rel="noopener">🎟️ 투어</a>'+
+      '<a href="'+d.links.esim+'" target="_blank" rel="noopener">📱 이심</a>'+
+      "</div></div>";
+    grid.appendChild(el);
+  }
+}
+renderFilters();renderCards();
+</script>
+</body>
+</html>
