@@ -156,17 +156,18 @@ const DEALS = [
     links:{flight:"https://go.catchfrog.club/B1hqW9V",hotel:"https://go.catchfrog.club/ed6UPtC",tour:"https://go.catchfrog.club/UVPT2xG",esim:"https://go.catchfrog.club/kTVYYwX"}
   }
 ];
+const today=new Date();today.setHours(0,0,0,0);
+const ACTIVE_DEALS=DEALS.filter(d=>new Date(d.depart+"T00:00:00")>=today);
 const FIELDS=[["region","지역"],["country","국가"],["city","도시"],["from","출발지"]];
 const sel={region:"전체",country:"전체",city:"전체",from:"전체"};
 const fmt=n=>n.toLocaleString("ko-KR")+"원";
 const md=s=>{const d=new Date(s+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()};
-const today=new Date();today.setHours(0,0,0,0);
 function renderFilters(){
   const box=document.getElementById("filters");box.innerHTML="";
   const parent={country:"region",city:"country"};
   for(const [key,label] of FIELDS){
-    let pool=DEALS;
-    if(parent[key]&&sel[parent[key]]!=="전체")pool=DEALS.filter(d=>d[parent[key]]===sel[parent[key]]);
+    let pool=ACTIVE_DEALS;
+    if(parent[key]&&sel[parent[key]]!=="전체")pool=ACTIVE_DEALS.filter(d=>d[parent[key]]===sel[parent[key]]);
     if(key==="city"&&sel.region!=="전체")pool=pool.filter(d=>d.region===sel.region);
     const vals=["전체",...new Set(pool.map(d=>d[key]))];
     if(!vals.includes(sel[key]))sel[key]="전체";
@@ -176,14 +177,14 @@ function renderFilters(){
       const b=document.createElement("button");
       let cls="chip";
       if(sel[key]===v)cls+=" on";
-      else if(v!=="전체"&&key==="country"&&sel.region!=="전체"&&DEALS.some(d=>d.region===sel.region&&d.country===v))cls+=" hl";
+      else if(v!=="전체"&&key==="country"&&sel.region!=="전체"&&ACTIVE_DEALS.some(d=>d.region===sel.region&&d.country===v))cls+=" hl";
       else if(v!=="전체"&&key==="city"&&(sel.country!=="전체"||sel.region!=="전체")&&pool.some(d=>d.city===v))cls+=" hl";
       b.className=cls;b.textContent=v;
       b.onclick=()=>{
         sel[key]=v;
         if(key==="region"){
           sel.city="전체";
-          const cs=[...new Set(DEALS.filter(d=>d.region===v).map(d=>d.country))];
+          const cs=[...new Set(ACTIVE_DEALS.filter(d=>d.region===v).map(d=>d.country))];
           sel.country=(v!=="전체"&&cs.length===1)?cs[0]:"전체";
         }
         if(key==="country"){sel.city="전체"}
@@ -196,15 +197,14 @@ function renderFilters(){
 }
 function renderCards(){
   const grid=document.getElementById("grid");grid.innerHTML="";
-  const list=DEALS.filter(d=>FIELDS.every(([k])=>sel[k]==="전체"||d[k]===sel[k]));
+  const list=ACTIVE_DEALS.filter(d=>FIELDS.every(([k])=>sel[k]==="전체"||d[k]===sel[k]));
   document.getElementById("empty").style.display=list.length?"none":"block";
   for(const d of list){
-    const ended=new Date(d.ret+"T00:00:00")<today;
-    const el=document.createElement("div");el.className="card"+(ended?" ended":"");
+    const el=document.createElement("div");el.className="card";
     el.innerHTML=
       '<div class="thumb" style="background:'+d.bg+'">'+d.emoji+'</div>'+
       '<div class="body">'+
-      '<div class="route">'+d.from.split(" ")[0]+" → "+d.to+" 왕복"+(ended?' <span class="badge">종료</span>':"")+'</div>'+
+      '<div class="route">'+d.from.split(" ")[0]+" → "+d.to+" 왕복"+'</div>'+
       '<div class="dates">'+md(d.depart)+"~"+md(d.ret)+" · "+d.nights+"박</div>"+
       '<div class="pct">평균보다 '+d.belowPct+"% 싸요</div>"+
       '<div class="price">'+fmt(d.price)+"</div>"+
